@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <link rel="manifest" href="manifest.json">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Robot Grille">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="theme-color" content="#5b2be0">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Alpha Kids AI — Robot sur Grille</title>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800;900&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --v:#5b2be0;--v-dk:#2a0f8f;
+  --gold:#F5A623;
+  --green:#22c55e;--red:#ef4444;--blue:#3b82f6;
+  --cell:62px;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:'Nunito',sans-serif;background:#0d0920;color:white;
+  background-image:radial-gradient(ellipse at 15% 15%,rgba(91,43,224,.28) 0%,transparent 50%),
+                   radial-gradient(ellipse at 85% 85%,rgba(245,166,35,.14) 0%,transparent 50%)}
+
+/* LANDSCAPE LAYOUT — fixed full screen */
+.app{
+  display:grid;
+  grid-template-rows:auto 1fr;
+  width:100vw;height:100vh;
+  padding:6px 8px;gap:6px;
+  overflow:hidden;
+}
+
+/* TOP BAR */
+.topbar{
+  display:flex;align-items:center;gap:6px;flex-wrap:wrap;
+  background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);
+  border-radius:12px;padding:6px 10px;
+}
+.logo-row{display:flex;align-items:center;gap:6px;margin-right:4px}
+.logo-ico{width:30px;height:30px;border-radius:8px;background:linear-gradient(135deg,var(--v),var(--v-dk));display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.logo-name{font-family:'Baloo 2',sans-serif;font-size:14px;font-weight:900;line-height:1}
+.logo-name span{color:var(--gold)}
+.tsep{width:1px;height:20px;background:rgba(255,255,255,.1);flex-shrink:0}
+.tbl{font-size:9px;font-weight:800;color:rgba(255,255,255,.35);letter-spacing:1.2px;text-transform:uppercase;white-space:nowrap}
+.szb{padding:5px 10px;border-radius:16px;border:1.5px solid rgba(255,255,255,.12);background:transparent;color:rgba(255,255,255,.45);font-size:11px;font-weight:800;cursor:pointer;font-family:'Nunito',sans-serif;transition:all .15s;min-height:32px}
+.szb.on{background:var(--gold);border-color:var(--gold);color:#1a0a40}
+.tbtn{padding:6px 14px;border-radius:16px;font-size:12px;font-weight:900;cursor:pointer;font-family:'Nunito',sans-serif;border:none;transition:all .15s;display:flex;align-items:center;gap:4px;white-space:nowrap;min-height:32px}
+.tplay{background:linear-gradient(135deg,var(--green),#16a34a);color:white;box-shadow:0 3px 10px rgba(34,197,94,.3)}
+.tplay:disabled{opacity:.4}
+.treset{background:rgba(255,255,255,.07);color:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.1)!important}
+.tclear{background:rgba(255,255,255,.04);color:rgba(255,255,255,.35);border:1px solid rgba(255,255,255,.07)!important}
+
+/* MAIN 3-COL */
+.main{
+  display:grid;
+  grid-template-columns:100px 1fr 140px;
+  gap:8px;
+  overflow:hidden;
+  min-height:0;
+}
+
+/* LEFT — palette */
+.lp{display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.lp-title{font-size:8px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.28);text-align:center;padding:2px 0}
+.lpbox{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px;align-items:center;flex:1;overflow:auto}
+.lpsep{width:100%;height:1px;background:rgba(255,255,255,.07);flex-shrink:0}
+
+/* Grid tiles — TAP to select */
+.gt{
+  width:84px;height:46px;border-radius:9px;
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1px;
+  cursor:pointer;user-select:none;
+  border:2.5px solid rgba(255,255,255,.12);
+  transition:transform .12s,border-color .12s,box-shadow .12s;
+  flex-shrink:0;
+}
+.gt:active{transform:scale(.92)}
+.gt.selected{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold), 0 4px 16px rgba(245,166,35,.4);transform:scale(1.05)}
+.gt-start{background:linear-gradient(135deg,#3b82f6,#1d4ed8)}
+.gt-goal{background:linear-gradient(135deg,#22c55e,#16a34a)}
+.gt-obs{background:linear-gradient(135deg,#ef4444,#b91c1c)}
+.gi{font-size:18px;color:white;line-height:1}
+.gl{font-size:7px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:rgba(255,255,255,.8)}
+
+/* Selected mode indicator */
+.sel-ind{
+  background:rgba(245,166,35,.15);border:1px solid rgba(245,166,35,.3);
+  border-radius:8px;padding:4px 6px;text-align:center;
+  font-size:9px;font-weight:800;color:var(--gold);
+  display:none;flex-shrink:0;
+}
+.sel-ind.show{display:block}
+
+/* CENTER — grid */
+.cp{display:flex;flex-direction:column;gap:6px;align-items:center;justify-content:center;overflow:hidden}
+.gwrap{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px;position:relative;display:inline-block;flex-shrink:0}
+#grid{display:grid;gap:4px}
+
+.cell{
+  width:var(--cell);height:var(--cell);
+  border-radius:9px;background:rgba(255,255,255,.055);
+  border:1.5px solid rgba(255,255,255,.09);
+  position:relative;display:flex;align-items:center;justify-content:center;
+  cursor:pointer;transition:background .12s,border-color .12s,transform .1s;
+}
+.cell:active{transform:scale(.93)}
+.cell.tapready{background:rgba(91,43,224,.2);border-color:var(--v);animation:pulse .8s ease-in-out infinite}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(91,43,224,.4)}50%{box-shadow:0 0 0 4px rgba(91,43,224,.2)}}
+.cell.trail{background:rgba(245,166,35,.14)!important;border-color:rgba(245,166,35,.32)!important}
+.ci{display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;height:100%;border-radius:8px;justify-content:center;pointer-events:none}
+.cico{font-size:18px;line-height:1;color:white}
+.clbl{font-size:6.5px;font-weight:900;letter-spacing:.4px;text-transform:uppercase;color:rgba(255,255,255,.75)}
+.rmv{position:absolute;top:-6px;right:-6px;width:16px;height:16px;background:#ef4444;border-radius:50%;display:none;align-items:center;justify-content:center;font-size:9px;color:white;cursor:pointer;z-index:5;font-weight:900;line-height:1}
+.cell:hover .rmv,.cell:focus .rmv{display:flex}
+
+/* Robot overlay */
+#rob{
+  position:absolute;
+  width:var(--cell);height:var(--cell);
+  display:none;align-items:center;justify-content:center;
+  pointer-events:none;z-index:20;font-size:30px;
+  transition:top .44s cubic-bezier(.34,1.4,.64,1),left .44s cubic-bezier(.34,1.4,.64,1);
+  filter:drop-shadow(0 4px 14px rgba(91,43,224,.65));
+}
+@keyframes bump{0%{transform:scale(.75)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes shk{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-5px)}40%,80%{transform:translateX(5px)}}
+
+/* MSG */
+.msgarea{min-height:36px;display:flex;align-items:center;justify-content:center;width:100%}
+.msg{padding:7px 16px;border-radius:20px;font-size:11px;font-weight:800;display:flex;align-items:center;gap:6px;animation:pop .22s cubic-bezier(.34,1.4,.64,1);text-align:center}
+@keyframes pop{from{transform:scale(.8);opacity:0}to{transform:scale(1);opacity:1}}
+.ms{background:linear-gradient(135deg,var(--green),#16a34a);color:white;box-shadow:0 4px 14px rgba(34,197,94,.4)}
+.me{background:linear-gradient(135deg,var(--red),#b91c1c);color:white;box-shadow:0 4px 14px rgba(239,68,68,.4)}
+.mr{background:linear-gradient(135deg,var(--v),#7c3aed);color:white;box-shadow:0 4px 14px rgba(91,43,224,.4)}
+.mi{background:rgba(255,255,255,.07);color:rgba(255,255,255,.5)}
+
+/* RIGHT — arrow pad + sequence */
+.rp{display:flex;flex-direction:column;gap:6px;overflow:hidden}
+.rp-title{font-size:8px;font-weight:900;letter-spacing:2px;text-transform:uppercase;color:rgba(255,255,255,.28);text-align:center}
+
+/* Arrow pad */
+.apad{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:8px;display:flex;justify-content:center;flex-shrink:0}
+.agrid{display:grid;grid-template-columns:44px 44px 44px;grid-template-rows:44px 44px 44px;gap:4px}
+.ab{
+  width:44px;height:44px;border-radius:10px;
+  background:linear-gradient(135deg,var(--v),#7c3aed);
+  border:none;color:white;font-size:22px;
+  cursor:pointer;display:flex;align-items:center;justify-content:center;
+  transition:transform .1s;box-shadow:0 3px 10px rgba(91,43,224,.3);
+  font-family:'Nunito',sans-serif;
+}
+.ab:active{transform:scale(.88)}
+.ab.empty{background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.06);cursor:default;box-shadow:none;pointer-events:none;font-size:18px}
+
+/* Sequence */
+.seqbox{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:8px;flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.seqhdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;flex-shrink:0}
+.seqt{font-size:8px;font-weight:900;letter-spacing:1.5px;text-transform:uppercase;color:rgba(255,255,255,.3)}
+.seqclr{font-size:10px;color:rgba(255,255,255,.28);cursor:pointer;font-weight:800;background:none;border:none;font-family:'Nunito',sans-serif;min-height:24px;padding:2px 6px}
+.seqlist{display:flex;flex-wrap:wrap;gap:3px;overflow-y:auto;flex:1;align-content:flex-start}
+.sqi{
+  width:34px;height:34px;border-radius:8px;
+  background:linear-gradient(135deg,var(--v),#7c3aed);
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:white;cursor:pointer;
+  border:1.5px solid rgba(255,255,255,.12);
+  position:relative;transition:transform .1s;
+  flex-shrink:0;
+}
+.sqi:active{transform:scale(.88)}
+.sqi.done{background:linear-gradient(135deg,var(--green),#16a34a)}
+.sqi.active{background:var(--gold);transform:scale(1.2);box-shadow:0 4px 14px rgba(245,166,35,.5)}
+.sqi.err{background:linear-gradient(135deg,var(--red),#b91c1c)}
+.sqempty{font-size:9px;color:rgba(255,255,255,.18);font-weight:700;text-align:center;padding:6px 0;width:100%}
+
+/* RESPONSIVE — smaller phones */
+@media (max-width: 600px) {
+  :root{--cell:52px}
+  .main{grid-template-columns:80px 1fr 120px}
+  .gt{width:68px;height:40px}
+  .gi{font-size:15px}
+  .ab{width:38px;height:38px;font-size:19px}
+  .agrid{grid-template-columns:38px 38px 38px;grid-template-rows:38px 38px 38px;gap:3px}
+  .sqi{width:30px;height:30px;font-size:14px}
+  .gwrap{padding:8px}
+  #grid{gap:3px}
+}
+
+/* Confetti */
+#cv{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:100}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOP BAR -->
+  <div class="topbar">
+    <div class="logo-row">
+      <div class="logo-ico">🤖</div>
+      <div class="logo-name">Alpha Kids <span>AI</span></div>
+    </div>
+    <div class="tsep"></div>
+    <span class="tbl">Grille</span>
+    <button class="szb" onclick="setN(3)">3×3</button>
+    <button class="szb on" onclick="setN(4)">4×4</button>
+    <button class="szb" onclick="setN(5)">5×5</button>
+    <button class="szb" onclick="setN(6)">6×6</button>
+    <div class="tsep"></div>
+    <button class="tbtn tplay" id="btnPlay" onclick="go()">▶ Lancer</button>
+    <button class="tbtn treset" onclick="resetRun()">↺ Reset</button>
+    <button class="tbtn tclear" onclick="clearAll()">🗑</button>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT — tap to select -->
+    <div class="lp">
+      <div class="lp-title">Grille</div>
+      <div class="lpbox">
+        <div class="sel-ind" id="selInd">✋ Tape une case</div>
+        <div class="gt gt-start" id="gt-start" onclick="selectTile('start')">
+          <div class="gi">▶</div><div class="gl">Départ</div>
+        </div>
+        <div class="gt gt-goal" id="gt-goal" onclick="selectTile('goal')">
+          <div class="gi">★</div><div class="gl">Arrivée</div>
+        </div>
+        <div class="lpsep"></div>
+        <div class="gt gt-obs" id="gt-obs" onclick="selectTile('obstacle')">
+          <div class="gi">✖</div><div class="gl">Obstacle</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER — grid -->
+    <div class="cp">
+      <div class="gwrap">
+        <div id="grid"></div>
+        <div id="rob">🤖</div>
+      </div>
+      <div class="msgarea" id="msgArea"></div>
+    </div>
+
+    <!-- RIGHT — arrow pad + sequence -->
+    <div class="rp">
+      <div class="rp-title">Programme</div>
+      <div class="apad">
+        <div class="agrid">
+          <div class="ab empty"></div>
+          <button class="ab" ontouchstart="addCmd('up')" onclick="addCmd('up')">↑</button>
+          <div class="ab empty"></div>
+          <button class="ab" ontouchstart="addCmd('left')" onclick="addCmd('left')">←</button>
+          <div class="ab empty" style="font-size:18px">🤖</div>
+          <button class="ab" ontouchstart="addCmd('right')" onclick="addCmd('right')">→</button>
+          <div class="ab empty"></div>
+          <button class="ab" ontouchstart="addCmd('down')" onclick="addCmd('down')">↓</button>
+          <div class="ab empty"></div>
+        </div>
+      </div>
+      <div class="seqbox">
+        <div class="seqhdr">
+          <span class="seqt">(<span id="cnt">0</span> étapes)</span>
+          <button class="seqclr" onclick="clearCmds()">✕ vider</button>
+        </div>
+        <div class="seqlist" id="seqList">
+          <div class="sqempty" id="sqEmpty">Appuie sur ↑↓←→</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<canvas id="cv"></canvas>
+
+<script>
+let N=4, cells=[], startPos=null, goalPos=null, cmds=[], running=false;
+let selectedTile=null;
+
+const ARR={up:'↑',down:'↓',left:'←',right:'→'};
+const MV={up:{r:-1,c:0},down:{r:1,c:0},left:{r:0,c:-1},right:{r:0,c:1}};
+const CFG={
+  start:{bg:'linear-gradient(135deg,#3b82f6,#1d4ed8)',ico:'▶',lbl:'Départ'},
+  goal:{bg:'linear-gradient(135deg,#22c55e,#16a34a)',ico:'★',lbl:'Arrivée'},
+  obstacle:{bg:'linear-gradient(135deg,#ef4444,#b91c1c)',ico:'✖',lbl:'Obstacle'},
+};
+
+// Prevent double-fire on mobile (touchstart + click)
+let lastTouch=0;
+function guardTouch(){const now=Date.now();if(now-lastTouch<400){return false;}lastTouch=now;return true;}
+
+function init(){
+  cells=Array.from({length:N},()=>Array(N).fill(null));
+  startPos=null;goalPos=null;
+  selectedTile=null;
+  updateSelUI();
+  renderGrid();hideRob();clearMsg();renderSeq();
+}
+
+function setN(n){
+  N=n;
+  document.querySelectorAll('.szb').forEach(b=>b.classList.toggle('on',b.textContent===n+'×'+n));
+  init();
+}
+
+// ── TAP TO SELECT & PLACE ──
+function selectTile(type){
+  if(running)return;
+  if(selectedTile===type){selectedTile=null;}
+  else{selectedTile=type;}
+  updateSelUI();
+}
+
+function updateSelUI(){
+  ['start','goal','obstacle'].forEach(t=>{
+    const el=document.getElementById('gt-'+t);
+    if(el)el.classList.toggle('selected',selectedTile===t);
+  });
+  const ind=document.getElementById('selInd');
+  if(selectedTile){
+    ind.classList.add('show');
+    const labels={start:'Tape où placer le Départ',goal:'Tape où placer l\'Arrivée',obstacle:'Tape où placer l\'Obstacle'};
+    ind.textContent='👆 '+labels[selectedTile];
+  } else {
+    ind.classList.remove('show');
+  }
+  // highlight cells
+  document.querySelectorAll('.cell').forEach(c=>{
+    c.classList.toggle('tapready', !!selectedTile && !running);
+  });
+}
+
+function tapCell(r,c){
+  if(running)return;
+  if(selectedTile){
+    // Place selected tile
+    if(selectedTile==='start'){if(startPos)cells[startPos.r][startPos.c]=null;startPos={r,c};}
+    if(selectedTile==='goal'){if(goalPos)cells[goalPos.r][goalPos.c]=null;goalPos={r,c};}
+    cells[r][c]=selectedTile;
+    // Deselect after placing start/goal (unique), keep obstacle selected for multiple
+    if(selectedTile!=='obstacle'){selectedTile=null;updateSelUI();}
+    renderGrid();clearMsg();
+  } else {
+    // No selection — tap to remove
+    if(cells[r][c]){
+      if(cells[r][c]==='start')startPos=null;
+      if(cells[r][c]==='goal')goalPos=null;
+      cells[r][c]=null;
+      renderGrid();clearMsg();
+    }
+  }
+}
+
+function renderGrid(){
+  const g=document.getElementById('grid');
+  g.style.gridTemplateColumns=`repeat(${N},var(--cell))`;
+  g.innerHTML='';
+  for(let r=0;r<N;r++) for(let c=0;c<N;c++){
+    const el=document.createElement('div');
+    el.className='cell'+(selectedTile&&!running?' tapready':'');
+    el.id=`c${r}_${c}`;
+    const t=cells[r][c];
+    if(t){
+      const f=CFG[t];
+      el.innerHTML=`<div class="ci" style="background:${f.bg}"><div class="cico">${f.ico}</div><div class="clbl">${f.lbl}</div></div>`;
+    }
+    // Touch + click
+    el.addEventListener('touchstart',e=>{e.preventDefault();tapCell(r,c);},{passive:false});
+    el.addEventListener('click',()=>{if(guardTouch())tapCell(r,c);});
+    g.appendChild(el);
+  }
+}
+
+// ── COMMANDS ──
+function addCmd(d){
+  if(running)return;
+  if(!guardTouch()&&event&&event.type==='click')return;
+  cmds.push(d);renderSeq();
+}
+function removeCmd(i){if(!running){cmds.splice(i,1);renderSeq();}}
+function clearCmds(){if(!running){cmds=[];renderSeq();}}
+
+function renderSeq(ai=-1,st=''){
+  const list=document.getElementById('seqList');
+  const emp=document.getElementById('sqEmpty');
+  document.getElementById('cnt').textContent=cmds.length;
+  if(!cmds.length){list.innerHTML='';list.appendChild(emp);emp.style.display='block';return;}
+  emp.style.display='none';list.innerHTML='';
+  cmds.forEach((d,i)=>{
+    const el=document.createElement('div');
+    el.className='sqi';el.textContent=ARR[d];
+    if(st==='done'||i<ai)el.classList.add('done');
+    else if(i===ai)el.classList.add(st==='error'?'err':'active');
+    el.addEventListener('touchstart',e=>{e.preventDefault();removeCmd(i);},{passive:false});
+    el.addEventListener('click',()=>{if(guardTouch())removeCmd(i);});
+    list.appendChild(el);
+  });
+}
+
+// ── ROBOT ──
+function showRob(r,c,face='🤖'){
+  const rob=document.getElementById('rob');
+  const cs=parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cell'))||62;
+  const gap=4,pad=12;
+  rob.style.top=(pad+r*(cs+gap))+'px';
+  rob.style.left=(pad+c*(cs+gap))+'px';
+  rob.style.display='flex';rob.textContent=face;
+  rob.style.animation='none';
+  requestAnimationFrame(()=>{rob.style.animation='bump .44s cubic-bezier(.34,1.4,.64,1)';});
+}
+function hideRob(){document.getElementById('rob').style.display='none';}
+function shakeRob(){
+  const r=document.getElementById('rob');
+  r.style.animation='shk .35s ease-in-out';
+  setTimeout(()=>{r.style.animation='';},400);
+}
+
+function showMsg(t,tp){
+  const cls=tp==='success'?'ms':tp==='error'?'me':tp==='run'?'mr':'mi';
+  document.getElementById('msgArea').innerHTML=`<div class="msg ${cls}">${t}</div>`;
+}
+function clearMsg(){document.getElementById('msgArea').innerHTML='';}
+
+// ── RUN ──
+async function go(){
+  if(running)return;
+  if(!startPos){showMsg('❌ Place le Départ ▶','error');return;}
+  if(!goalPos){showMsg('❌ Place l\'Arrivée ★','error');return;}
+  if(!cmds.length){showMsg('❌ Ajoute des flèches !','error');return;}
+
+  running=true;
+  selectedTile=null;updateSelUI();
+  document.getElementById('btnPlay').disabled=true;
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('trail'));
+
+  let pos={...startPos};
+  showRob(pos.r,pos.c);
+  showMsg('🤖 Le robot démarre !','run');
+  await sl(500);
+
+  for(let i=0;i<cmds.length;i++){
+    renderSeq(i);
+    const d=cmds[i],m=MV[d];
+    const nr=pos.r+m.r,nc=pos.c+m.c;
+    showMsg(`🤖 Étape ${i+1}/${cmds.length} : ${ARR[d]}`,'run');
+
+    if(nr<0||nr>=N||nc<0||nc>=N){
+      renderSeq(i,'error');
+      showMsg(`💥 Sort de la grille en allant ${ARR[d]} !`,'error');
+      shakeRob();done();return;
+    }
+    if(cells[nr][nc]==='obstacle'){
+      renderSeq(i,'error');
+      showMsg(`💥 Obstacle en ligne ${nr+1}, col ${nc+1} !`,'error');
+      shakeRob();done();return;
+    }
+
+    const prev=document.getElementById(`c${pos.r}_${pos.c}`);
+    if(cells[pos.r][pos.c]!=='start')prev?.classList.add('trail');
+    pos={r:nr,c:nc};
+    showRob(pos.r,pos.c);
+    await sl(480);
+
+    if(pos.r===goalPos.r&&pos.c===goalPos.c){
+      renderSeq(i+1,'done');
+      showMsg(`🎉 Bravo ! Arrivé en ${i+1} étape${i>0?'s':''} !`,'success');
+      document.getElementById('rob').textContent='😄';
+      boom();done();return;
+    }
+  }
+  renderSeq(cmds.length,'error');
+  showMsg(`⚠️ Pas encore à l'étoile ! Ajoute des flèches.`,'error');
+  done();
+}
+
+function done(){running=false;document.getElementById('btnPlay').disabled=false;}
+
+function resetRun(){
+  document.querySelectorAll('.cell').forEach(c=>c.classList.remove('trail'));
+  hideRob();clearMsg();renderSeq();
+  running=false;document.getElementById('btnPlay').disabled=false;
+}
+function clearAll(){cmds=[];init();}
+
+function boom(){
+  const cv=document.getElementById('cv');
+  const ctx=cv.getContext('2d');
+  cv.width=innerWidth;cv.height=innerHeight;
+  const pts=Array.from({length:100},()=>({
+    x:Math.random()*cv.width,y:-8,
+    vx:(Math.random()-.5)*5,vy:Math.random()*5+2,
+    c:['#F5A623','#5b2be0','#22c55e','#ef4444','#3b82f6','#fff'][~~(Math.random()*6)],
+    s:Math.random()*8+3,rot:Math.random()*360,rv:(Math.random()-.5)*7
+  }));
+  let raf;
+  (function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    pts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.rot+=p.rv;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.rot*Math.PI/180);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore();});
+    if(pts.some(p=>p.y<cv.height))raf=requestAnimationFrame(draw);
+    else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+  setTimeout(()=>{cancelAnimationFrame(raf);ctx.clearRect(0,0,cv.width,cv.height);},3000);
+}
+
+function sl(ms){return new Promise(r=>setTimeout(r,ms));}
+
+// Prevent bounce scroll on iOS
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
+init();
+</script>
+
+<script>
+if('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('SW registered'))
+      .catch(e => console.log('SW error', e));
+  });
+}
+</script>
+</body>
+</html>
